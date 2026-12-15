@@ -1,0 +1,66 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+:root {
+  --background: #f4f6f9;
+  --foreground: #0f1f30;
+  --card: #ffffff;
+  --card-foreground: #0f1f30;
+  --primary: #0d9488;
+  --primary-hover: #0a7a70;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e0f7f4;
+  --navy: #0a2540;
+  --navy-deep: #061828;
+  --navy-foreground: #ffffff;
+  --muted-foreground: #5a7184;
+  --border: #dde4ee;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-nunito), 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-navy-foreground: var(--navy-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --radius-lg: var(--radius);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.article-body {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--navy);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-quotes: var(--navy);
+  --tw-prose-quote-borders: var(--primary);
+  --tw-prose-bullets: var(--primary);
+  --tw-prose-counters: var(--primary);
+  --tw-prose-hr: var(--border);
+  --tw-prose-code: var(--navy);
+  --tw-prose-pre-bg: var(--navy-deep);
+  --tw-prose-pre-code: var(--primary-soft);
+  --tw-prose-th-borders: var(--border);
+  --tw-prose-td-borders: var(--border);
+}
+
+.article-body :where(h2, h3) {
+  scroll-margin-top: 5rem;
+}
