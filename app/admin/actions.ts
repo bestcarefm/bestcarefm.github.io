@@ -2,7 +2,15 @@
 
 import { redirect } from 'next/navigation'
 import { createSession, destroySession, getSessionUser, verifyCredentials } from '@/lib/auth'
-import { deleteArticle, getArticle, isValidSlug, saveArticle, type ArticleStatus } from '@/lib/articles'
+import {
+  deleteArticle,
+  deleteCover,
+  getArticle,
+  isValidSlug,
+  saveArticle,
+  uploadCover,
+  type ArticleStatus,
+} from '@/lib/articles'
 
 export type FormState = { error?: string } | undefined
 
@@ -48,12 +56,31 @@ export async function saveArticleAction(_prev: FormState, formData: FormData): P
   if (mode === 'new' && existing) return { error: 'An article with this slug already exists. Choose another slug.' }
   if (mode === 'edit' && !existing) return { error: 'This article no longer exists.' }
 
+  const coverAlt = field(formData, 'coverAlt', 300).trim()
+  const removeCover = formData.get('removeCover') === 'on'
+  const coverFile = formData.get('cover')
+  const hasNewCover = coverFile instanceof File && coverFile.size > 0
+
+  let cover = removeCover ? undefined : existing?.cover
+  let uploaded: string | undefined
   try {
-    await saveArticle({ slug, title, description, date, status, body })
+    if (hasNewCover) {
+      const result = await uploadCover(coverFile)
+      if (typeof result !== 'string') return result
+      uploaded = result
+      cover = result
+    }
+    if (cover && !coverAlt) {
+      await deleteCover(uploaded)
+      return { error: 'Please describe the cover image (alt text) for screen readers.' }
+    }
+    await saveArticle({ slug, title, description, date, status, body, cover, coverAlt: cover ? coverAlt : undefined })
   } catch (error) {
     console.error('Failed to save article', error)
+    await deleteCover(uploaded)
     return { error: 'Saving failed. Please try again.' }
   }
+  if (existing?.cover && existing.cover !== cover) await deleteCover(existing.cover)
   redirect(`/admin?saved=${encodeURIComponent(slug)}`)
 }
 

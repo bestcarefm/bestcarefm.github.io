@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
-import { formatDate, getPublishedArticles, type Article } from '@/lib/articles'
+import { coverUrl, formatDate, getPublishedArticles, type Article } from '@/lib/articles'
 import { readingMinutes } from '@/lib/markdown'
 
 export const dynamic = 'force-dynamic'
@@ -61,7 +61,22 @@ export default async function BlogArchivePage() {
                   <ol className="flex flex-1 flex-col divide-y divide-border border-y border-border">
                     {items.map((article) => (
                       <li key={article.slug}>
-                        <Link href={`/blog/${article.slug}`} className="group flex flex-col gap-1.5 py-6">
+                        <Link
+                          href={`/blog/${article.slug}`}
+                          className="group flex flex-col gap-4 py-6 sm:flex-row-reverse sm:items-start sm:gap-6"
+                        >
+                          {article.cover ? (
+                            <div className="overflow-hidden rounded-lg bg-muted sm:w-44 sm:shrink-0">
+                              {/* eslint-disable-next-line @next/next/no-img-element -- served by the cover media route */}
+                              <img
+                                src={coverUrl(article.cover)}
+                                alt=""
+                                loading="lazy"
+                                className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                              />
+                            </div>
+                          ) : null}
+                          <span className="flex flex-1 flex-col gap-1.5">
                           <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                             <time dateTime={article.date}>{formatDate(article.date)}</time>
                             {' · '}
@@ -73,6 +88,7 @@ export default async function BlogArchivePage() {
                           {article.description ? (
                             <span className="text-pretty leading-relaxed text-muted-foreground">{article.description}</span>
                           ) : null}
+                          </span>
                         </Link>
                       </li>
                     ))}

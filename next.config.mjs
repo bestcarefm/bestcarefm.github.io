@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingIncludes: { '/': ['./index.html'] },
+  experimental: { serverActions: { bodySizeLimit: '4.5mb' } },
   async headers() {
     return [
       {

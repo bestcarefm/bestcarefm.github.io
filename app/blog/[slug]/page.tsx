@@ -5,7 +5,7 @@ import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
 import { Breadcrumbs } from '@/components/blog/breadcrumbs'
 import { TableOfContents } from '@/components/blog/table-of-contents'
-import { formatDate, getArticle } from '@/lib/articles'
+import { coverUrl, formatDate, getArticle } from '@/lib/articles'
 import { readingMinutes, renderMarkdown } from '@/lib/markdown'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +24,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: article.title,
     description: article.description || undefined,
     alternates: { canonical: `/blog/${article.slug}` },
-    openGraph: { type: 'article', title: article.title, description: article.description, publishedTime: article.date },
+    openGraph: {
+      type: 'article',
+      title: article.title,
+      description: article.description,
+      publishedTime: article.date,
+      images: article.cover ? [{ url: coverUrl(article.cover), alt: article.coverAlt }] : undefined,
+    },
   }
 }
 
@@ -57,6 +63,17 @@ export default async function ArticlePage({ params }: Props) {
               <h1 className="mt-3 text-balance text-3xl font-black leading-tight text-navy md:text-4xl">{article.title}</h1>
               {article.description ? (
                 <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">{article.description}</p>
+              ) : null}
+              {article.cover ? (
+                <figure className="mt-8 overflow-hidden rounded-lg bg-muted">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- served by the cover media route */}
+                  <img
+                    src={coverUrl(article.cover)}
+                    alt={article.coverAlt ?? ''}
+                    fetchPriority="high"
+                    className="aspect-[16/9] w-full object-cover"
+                  />
+                </figure>
               ) : null}
             </header>
 

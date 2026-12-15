@@ -13,9 +13,62 @@ export type ArticleMeta = {
   description: string
   date: string
   status: ArticleStatus
+  cover?: string
+  coverAlt?: string
 }
 
 export type Article = ArticleMeta & { body: string }
+
+const COVER_PREFIX = 'covers/'
+export const COVER_NAME_PATTERN = /^[a-f0-9-]{36}\.(jpg|png|webp)$/
+export const COVER_MAX_BYTES = 4 * 1024 * 1024
+
+const COVER_TYPES: Record<string, { ext: 'jpg' | 'png' | 'webp'; magic: (b: Uint8Array) => boolean }> = {
+  'image/jpeg': { ext: 'jpg', magic: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  'image/png': { ext: 'png', magic: (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 },
+  'image/webp': {
+    ext: 'webp',
+    magic: (b) =>
+      String.fromCharCode(b[0], b[1], b[2], b[3]) === 'RIFF' && String.fromCharCode(b[8], b[9], b[10], b[11]) === 'WEBP',
+  },
+}
+
+export const COVER_CONTENT_TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }
+
+export function coverUrl(name: string) {
+  return `/media/covers/${name}`
+}
+
+export async function uploadCover(file: File): Promise<string | { error: string }> {
+  const type = COVER_TYPES[file.type]
+  if (!type) return { error: 'Cover images must be JPEG, PNG or WebP.' }
+  if (file.size === 0 || file.size > COVER_MAX_BYTES) return { error: 'Cover images must be 4 MB or smaller.' }
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  if (!type.magic(bytes)) return { error: 'That file does not look like a valid image.' }
+
+  const name = `${crypto.randomUUID()}.${type.ext}`
+  await put(`${COVER_PREFIX}${name}`, Buffer.from(bytes), {
+    access: 'private',
+    contentType: file.type,
+    addRandomSuffix: false,
+    allowOverwrite: false,
+  })
+  return name
+}
+
+export async function deleteCover(name: string | undefined) {
+  if (!name || !COVER_NAME_PATTERN.test(name)) return
+  try {
+    await del(`${COVER_PREFIX}${name}`)
+  } catch (error) {
+    console.error('Failed to delete cover', error)
+  }
+}
+
+export async function getCover(name: string, ifNoneMatch?: string) {
+  if (!COVER_NAME_PATTERN.test(name)) return null
+  return get(`${COVER_PREFIX}${name}`, { access: 'private', ifNoneMatch })
+}
 
 const matterOptions = {
   engines: {
@@ -47,6 +100,8 @@ function parse(slug: string, source: string): Article {
     description: typeof data.description === 'string' ? data.description : '',
     date: normalizeDate(data.date),
     status: data.status === 'published' ? 'published' : 'draft',
+    cover: typeof data.cover === 'string' && COVER_NAME_PATTERN.test(data.cover) ? data.cover : undefined,
+    coverAlt: typeof data.coverAlt === 'string' ? data.coverAlt : undefined,
     body: content.replace(/^\n+/, ''),
   }
 }
@@ -93,7 +148,8 @@ export async function getPublishedArticles() {
 }
 
 export async function saveArticle(article: Article) {
-  const { body, slug, ...meta } = article
+  const { body, slug, cover, coverAlt, ...rest } = article
+  const meta = { ...rest, ...(cover ? { cover, coverAlt: coverAlt ?? '' } : {}) }
   const source = matter.stringify(body.endsWith('\n') ? body : `${body}\n`, meta)
   await put(pathFor(slug), source, {
     access: 'private',
@@ -105,7 +161,9 @@ export async function saveArticle(article: Article) {
 
 export async function deleteArticle(slug: string) {
   if (!isValidSlug(slug)) return
+  const existing = await getArticle(slug)
   await del(pathFor(slug))
+  await deleteCover(existing?.cover)
 }
 
 export function formatDate(date: string) {

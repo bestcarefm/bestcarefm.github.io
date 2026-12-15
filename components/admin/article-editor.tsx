@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useActionState, useMemo, useState } from 'react'
 import { saveArticleAction } from '@/app/admin/actions'
 import { renderMarkdown } from '@/lib/markdown'
+import { CoverField } from '@/components/admin/cover-field'
 
 type Initial = {
   slug: string
@@ -12,6 +13,8 @@ type Initial = {
   date: string
   status: 'draft' | 'published'
   body: string
+  cover?: string
+  coverAlt?: string
 }
 
 const inputClass =
@@ -82,6 +85,8 @@ export function ArticleEditor({ mode, initial }: { mode: 'new' | 'edit'; initial
               className={`${inputClass} text-lg font-bold`}
             />
           </div>
+
+          <CoverField initialCover={initial.cover} initialAlt={initial.coverAlt ?? ''} />
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="description" className="text-sm font-bold text-navy">
